@@ -7,7 +7,6 @@ import { notFound } from "next/navigation";
 export const instant = false;
 import { buttonVariants } from "@repo/ui/components/button";
 import { cn } from "@repo/ui/lib/utils";
-import { PriceDownloadButton } from "@/components/price-download-button";
 import { JsonLd } from "@/components/json-ld";
 import { fetchServices, resolveImage } from "@/lib/api-catalog";
 import { fetchContenido, texto } from "@/lib/content";
@@ -124,10 +123,6 @@ export default async function ServicePage({ params }: Props) {
               >
                 {t("catalogo.detalle.boton_caso", "Enviar un caso")}
               </a>
-              <PriceDownloadButton
-                variant="outline"
-                label={t("catalogo.detalle.boton_precios", "Ver precios (PDF)")}
-              />
             </div>
           </div>
           <span className={cn("relative block aspect-[4/3] min-w-0 flex-[1_1_460px] overflow-hidden", RADIUS)}>

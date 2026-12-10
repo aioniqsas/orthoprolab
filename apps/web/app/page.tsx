@@ -7,7 +7,7 @@ import { cn } from "@repo/ui/lib/utils";
 import { Reveal } from "@/components/reveal";
 import { FaqPageJsonLd, JsonLd } from "@/components/json-ld";
 import { fetchServices } from "@/lib/api-catalog";
-import { CATALOG_PDF_HREF, SERVICE_IMAGES } from "@/lib/catalog";
+import { SERVICE_IMAGES } from "@/lib/catalog";
 import { fetchContenido, texto } from "@/lib/content";
 import { HOME_FAQ, faqConContenido } from "@/lib/faq";
 import {
@@ -135,31 +135,27 @@ export default async function Home() {
         />
         <div className="mx-auto w-full max-w-7xl px-6 lg:px-12">
           <div className="flex max-w-4xl flex-col gap-6">
-            <Reveal>
-              {/* Two steps of one heading: the lab name dominates, the lines
-                  follow smaller. "en Medellín" carries the local search intent. */}
-              <h1
-                id="h1"
-                className="flex flex-col gap-2.5 leading-[1.04] font-bold tracking-[-0.04em] text-balance"
-              >
-                <span className="text-[clamp(3.25rem,7.4vw,6rem)] text-body">
-                  {t("home.hero.h1.linea1", "Laboratorio dental")}
-                </span>{" "}
-                <span className="text-[clamp(1.625rem,3vw,2.5rem)] font-semibold tracking-[-0.03em] text-body">
-                  {t("home.hero.h1.linea2", "con ortodoncia y prótesis")}{" "}
-                  <span className="text-highlight">{t("home.hero.h1.destacado", "en Medellín")}</span>
-                </span>
-              </h1>
-            </Reveal>
-            <Reveal delay={0.1}>
-              <p className="max-w-[58ch] text-lg text-body/90 md:text-xl">
-                {t(
-                  "home.hero.subtitulo",
-                  "Fabricamos aparatos de ortodoncia y prótesis a partir de las impresiones de tu caso. Hablas directo con quien lo hace, por WhatsApp.",
-                )}
-              </p>
-            </Reveal>
-            <Reveal delay={0.2} className="flex flex-wrap items-center gap-3.5 pt-1">
+            {/* Two steps of one heading: the lab name dominates, the lines
+                follow smaller. "en Medellín" carries the local search intent. */}
+            <h1
+              id="h1"
+              className="flex flex-col gap-2.5 leading-[1.04] font-bold tracking-[-0.04em] text-balance"
+            >
+              <span className="text-[clamp(3.25rem,7.4vw,6rem)] text-body">
+                {t("home.hero.h1.linea1", "Laboratorio dental")}
+              </span>{" "}
+              <span className="text-[clamp(1.625rem,3vw,2.5rem)] font-semibold tracking-[-0.03em] text-body">
+                {t("home.hero.h1.linea2", "con ortodoncia y prótesis")}{" "}
+                <span className="text-highlight">{t("home.hero.h1.destacado", "en Medellín")}</span>
+              </span>
+            </h1>
+            <p className="max-w-[58ch] text-lg text-body/90 md:text-xl">
+              {t(
+                "home.hero.subtitulo",
+                "Fabricamos aparatos de ortodoncia y prótesis a partir de las impresiones de tu caso. Hablas directo con quien lo hace, por WhatsApp.",
+              )}
+            </p>
+            <div className="flex flex-wrap items-center gap-3.5 pt-1">
               <a
                 href={whatsappHref}
                 target="_blank"
@@ -178,7 +174,7 @@ export default async function Home() {
               >
                 {t("home.hero.boton_servicios", "Ver servicios")}
               </Link>
-            </Reveal>
+            </div>
           </div>
         </div>
       </section>
@@ -202,7 +198,7 @@ export default async function Home() {
             <p className="max-w-[56ch] text-surface-alt">
               {t(
                 "home.servicios.texto",
-                "Cada línea tiene su página con fotos del trabajo real y su precio en el catálogo.",
+                "Cada línea tiene su página con fotos del trabajo real.",
               )}
             </p>
           </div>
@@ -221,7 +217,7 @@ export default async function Home() {
                         alt={SERVICE_ALTS[s.slug] ?? s.name}
                         fill
                         sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                        className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
+                        className="object-cover"
                       />
                     </span>
                     <h3 className="min-h-[2.5em] font-heading text-2xl leading-[1.25] font-semibold">
@@ -281,7 +277,7 @@ export default async function Home() {
             </ol>
           </div>
 
-          <Reveal
+          <div
             className={cn(
               "flex min-w-0 flex-col gap-4.5 border border-border bg-background p-8",
               RADIUS,
@@ -297,12 +293,7 @@ export default async function Home() {
                 "Pregunta por los servicios, cómo enviar un caso o cómo pagar. Nuestro asistente responde al instante y, si hace falta, te pasa con el laboratorio.",
               )}
             </p>
-            <div
-              className={cn(
-                "border border-border bg-surface-raised px-4 py-3.5 text-sm text-surface-alt",
-                RADIUS,
-              )}
-            >
+            <div className="border-l-2 border-highlight pl-4 text-sm text-surface-alt">
               <span className="mb-1 block text-xs">{t("home.whatsapp.vista_previa", "Así empieza tu chat")}</span>
               «{mensaje}»
             </div>
@@ -314,21 +305,14 @@ export default async function Home() {
             >
               {t("home.whatsapp.boton", "Abrir WhatsApp")}
             </a>
-            <p className="text-sm text-surface-alt">
-              {t("home.whatsapp.precios", "¿Primero los precios?")}{" "}
-              <a href={CATALOG_PDF_HREF} className="font-medium underline">
-                {t("home.whatsapp.catalogo", "Descarga el catálogo en PDF")}
-              </a>
-              .
-            </p>
-          </Reveal>
+          </div>
         </div>
       </section>
 
       {/* Team: the direct-contact promise, led by a photo of real work. */}
       <section aria-labelledby="equipo" className={SECTION_CLOSE}>
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 lg:grid-cols-2 lg:px-12">
-          <Reveal className="min-w-0">
+          <div className="min-w-0">
             <div className={cn("relative aspect-[5/4] w-full overflow-hidden", RADIUS)}>
               <Image
                 src={t("home.equipo.imagen", "/images/tecnico-laboratorio-dental-ajustando-protesis.webp")}
@@ -338,7 +322,7 @@ export default async function Home() {
                 className="object-cover"
               />
             </div>
-          </Reveal>
+          </div>
           <div className="flex min-w-0 flex-col gap-4.5">
             <h2
               id="equipo"

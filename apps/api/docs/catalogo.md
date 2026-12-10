@@ -160,9 +160,9 @@ Antes de guardar, la URL devuelta debe empezar con `https://res.cloudinary.com/<
 - La invalidación del cache la hace `POST /api/catalogo/revalidar` (`revalidateTag("catalog", { expire: 0 })` + `revalidatePath`), y el puente la llama al recibir un evento. Tiene que ser una request aparte: `revalidateTag` solo registra el tag en las revalidaciones pendientes de la request actual, que se aplican cuando la respuesta termina, y la del puente es un stream que nunca termina.
 - `apps/web/components/catalog-live.tsx` escucha el evento en el navegador y hace `router.refresh()`.
 - El componente está montado una sola vez en `apps/web/app/layout.tsx`, así todas las páginas reaccionan a un cambio de catálogo o de contenido.
-- `apps/web/app/api/catalogo/pdf/route.ts` sirve el PDF desde el origen del sitio ("Ver precios") reenviando `GET /catalogo/pdf` de la API; así la descarga no depende de que la API sea pública.
+- El sitio público ya no ofrece el PDF: se quitó el botón "Ver precios" y el proxy `apps/web/app/api/catalogo/pdf/route.ts`. Los precios se cotizan caso por caso por WhatsApp. `GET /catalogo/pdf` sigue en la API para la vista previa del panel admin y para que el portal de clínicas pueda generar el PDF.
 
-Sin la API, el sitio sigue mostrando el catálogo de respaldo (`apps/web/lib/catalog.ts`) y el PDF devuelve 502: el sitio no depende de la API para renderizar.
+Sin la API, el sitio no inventa servicios: las páginas del catálogo se muestran vacías.
 
 El catálogo cambia casi al instante mientras haya una pestaña del sitio abierta (el evento SSE refresca la página). Sin ninguna pestaña abierta, la copia cacheada se renueva sola cada 10 s.
 

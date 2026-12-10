@@ -1,7 +1,6 @@
 import Image from "next/image";
 import type { Metadata } from "next";
 import { cn } from "@repo/ui/lib/utils";
-import { Reveal } from "@/components/reveal";
 import { fetchContenido, texto } from "@/lib/content";
 import { RADIUS, SECTION_BAND, SECTION_LEAD } from "@/lib/ui";
 import { BRAND_NAME, pageSocial } from "@/lib/site";
@@ -55,7 +54,7 @@ export default async function AboutPage() {
     },
     {
       title: t("nosotros.valores.punto2.titulo", "Transparencia"),
-      text: t("nosotros.valores.punto2.texto", "Los precios están en el catálogo y los pagos van a la cuenta oficial de la página de pagos."),
+      text: t("nosotros.valores.punto2.texto", "Los precios se cotizan caso por caso y los pagos van a la cuenta oficial de la página de pagos."),
     },
   ];
 
@@ -114,19 +113,19 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      {/* How the lab works: three rules on a highlight top rule */}
+      {/* How the lab works: three rules as rows under a rule */}
       <section aria-label="Qué hacemos" className={SECTION_LEAD}>
-        <div className="mx-auto grid max-w-7xl items-start gap-5 px-6 sm:grid-cols-2 lg:grid-cols-3 lg:px-12">
-          {pillars.map((pillar, i) => (
-            <Reveal
-              key={pillar.title}
-              delay={i * 0.06}
-              className="border-t-2 border-highlight pt-5"
-            >
-              <h2 className="mb-2 font-heading text-2xl font-semibold text-body">{pillar.title}</h2>
-              <p className="text-surface-alt">{pillar.text}</p>
-            </Reveal>
-          ))}
+        <div className="mx-auto max-w-7xl px-6 lg:px-12">
+          <ul>
+            {pillars.map((pillar) => (
+              <li key={pillar.title} className="border-t border-border py-6 lg:grid lg:grid-cols-[1fr_2fr] lg:gap-8">
+                <h2 className="mb-2 font-heading text-2xl font-semibold text-body lg:mb-0">
+                  {pillar.title}
+                </h2>
+                <p className="text-surface-alt">{pillar.text}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
@@ -146,7 +145,7 @@ export default async function AboutPage() {
             />
           </div>
           <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-10">
-            <Reveal className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-2.5">
               <h2 className="font-heading text-[clamp(1.75rem,3vw,2.5rem)] font-semibold tracking-[-0.03em] text-body">
                 {t("nosotros.mision.titulo", "Misión")}
               </h2>
@@ -156,8 +155,8 @@ export default async function AboutPage() {
                   "Fabricar aparatos de ortodoncia y prótesis dentales a partir de lo que cada odontólogo planifica para su paciente.",
                 )}
               </p>
-            </Reveal>
-            <Reveal className="flex flex-col gap-2.5">
+            </div>
+            <div className="flex flex-col gap-2.5">
               <h2 className="font-heading text-[clamp(1.75rem,3vw,2.5rem)] font-semibold tracking-[-0.03em] text-body">
                 {t("nosotros.vision.titulo", "Visión")}
               </h2>
@@ -167,7 +166,7 @@ export default async function AboutPage() {
                   "Ser un laboratorio al que odontólogos y ortodoncistas de Colombia recurran para sus casos de ortodoncia y prótesis.",
                 )}
               </p>
-            </Reveal>
+            </div>
           </div>
         </div>
       </section>
@@ -175,25 +174,22 @@ export default async function AboutPage() {
       {/* How the lab works with a practice */}
       <section aria-labelledby="valores" className={SECTION_BAND}>
         <div className="mx-auto max-w-7xl px-6 lg:px-12">
-          <Reveal>
-            <h2
-              id="valores"
-              className="mb-9 font-heading text-[clamp(1.875rem,3.4vw,2.75rem)] font-semibold tracking-[-0.035em] text-body"
-            >
-              {t("nosotros.valores.titulo", "Cómo trabajamos")}
-            </h2>
-          </Reveal>
+          <h2
+            id="valores"
+            className="mb-9 font-heading text-[clamp(1.875rem,3.4vw,2.75rem)] font-semibold tracking-[-0.035em] text-body"
+          >
+            {t("nosotros.valores.titulo", "Cómo trabajamos")}
+          </h2>
           <ul className="grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {values.map((value, i) => (
+            {values.map((value) => (
               <li key={value.title} className="h-full">
-                <Reveal
-                  delay={i * 0.06}
+                <div
                   className={cn("flex h-full flex-col gap-2 border border-border bg-surface-raised p-7", RADIUS)}
                 >
                   {/* Two title lines are reserved on wide screens so the texts start at the same height. */}
                   <h3 className="font-heading text-[22px] leading-[1.25] font-semibold text-body lg:min-h-[2.5em]">{value.title}</h3>
                   <p className="text-surface-alt">{value.text}</p>
-                </Reveal>
+                </div>
               </li>
             ))}
           </ul>
@@ -210,11 +206,11 @@ export default async function AboutPage() {
             {t("nosotros.proximos.titulo", "Hacia dónde vamos")}
           </h2>
           <div className="grid min-w-0 flex-[999_1_560px] items-start gap-8 sm:grid-cols-2">
-            {ahead.map((item, i) => (
-              <Reveal key={item.title} delay={i * 0.06} className="flex flex-col gap-1.5">
+            {ahead.map((item) => (
+              <div key={item.title} className="flex flex-col gap-1.5">
                 <h3 className="font-heading text-xl font-semibold text-highlight">{item.title}</h3>
                 <p className="text-surface-alt">{item.text}</p>
-              </Reveal>
+              </div>
             ))}
           </div>
         </div>

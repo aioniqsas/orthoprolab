@@ -4,7 +4,6 @@ import { LandmarkIcon, ShieldAlertIcon } from "lucide-react";
 import { buttonVariants } from "@repo/ui/components/button";
 import { cn } from "@repo/ui/lib/utils";
 import { CopyButton } from "@/components/copy-button";
-import { Reveal } from "@/components/reveal";
 import { fetchContenido, texto } from "@/lib/content";
 import { CTA_BASE, RADIUS, SECTION_BAND, TINTED_SHADOW } from "@/lib/ui";
 import { BANK_ACCOUNTS } from "@/lib/payments";
@@ -73,7 +72,10 @@ export default async function PaymentsPage() {
           </p>
           <aside
             aria-labelledby="aviso"
-            className="flex items-start gap-3.5 rounded-2xl border border-destructive/45 bg-destructive/10 p-4.5"
+            className={cn(
+              "flex items-start gap-3.5 border border-destructive/45 bg-destructive/10 p-4.5",
+              RADIUS,
+            )}
           >
             <ShieldAlertIcon
               className="mt-0.5 size-6 shrink-0 text-destructive"
@@ -91,87 +93,85 @@ export default async function PaymentsPage() {
 
         {/* Official account lives in lib/payments.ts */}
         <ul className="flex min-w-0 flex-[1.6_1_520px] flex-col gap-5">
-          {BANK_ACCOUNTS.map((account, i) => (
+          {BANK_ACCOUNTS.map((account) => (
             <li key={account.id}>
-              <Reveal delay={i * 0.08}>
-                <article
-                  aria-labelledby={`cuenta-${account.id}`}
-                  className={cn("overflow-hidden border border-border bg-card", TINTED_SHADOW, RADIUS)}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-dashed border-border bg-body/5 px-8 py-6">
-                    <div className="flex items-center gap-3.5">
-                      <LandmarkIcon
-                        className="size-7 shrink-0 text-highlight"
-                        strokeWidth={1.5}
-                        aria-hidden
-                      />
-                      <div>
-                        <h2
-                          id={`cuenta-${account.id}`}
-                          className="font-heading text-2xl leading-tight font-semibold text-body"
-                        >
-                          {t("pagos.cuenta.banco", account.bank)}
-                        </h2>
-                        <p className="text-sm text-surface-alt">
-                          {t("pagos.cuenta.tipo", account.accountType)}
-                        </p>
-                      </div>
+              <article
+                aria-labelledby={`cuenta-${account.id}`}
+                className={cn("overflow-hidden border border-border bg-card", TINTED_SHADOW, RADIUS)}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-dashed border-border bg-body/5 px-8 py-6">
+                  <div className="flex items-center gap-3.5">
+                    <LandmarkIcon
+                      className="size-7 shrink-0 text-highlight"
+                      strokeWidth={1.5}
+                      aria-hidden
+                    />
+                    <div>
+                      <h2
+                        id={`cuenta-${account.id}`}
+                        className="font-heading text-2xl leading-tight font-semibold text-body"
+                      >
+                        {t("pagos.cuenta.banco", account.bank)}
+                      </h2>
+                      <p className="text-sm text-surface-alt">
+                        {t("pagos.cuenta.tipo", account.accountType)}
+                      </p>
                     </div>
-                    <span className="rounded-full border border-highlight/50 px-3 py-1 text-xs font-semibold tracking-[0.06em] text-highlight uppercase">
-                      {t("pagos.cuenta.badge", "Cuenta oficial")}
-                    </span>
                   </div>
+                  <span className="rounded-full border border-highlight/50 px-3 py-1 text-xs font-semibold tracking-[0.06em] text-highlight uppercase">
+                    {t("pagos.cuenta.badge", "Cuenta oficial")}
+                  </span>
+                </div>
 
-                  <div className="flex flex-wrap items-center gap-8 p-8">
-                    <dl className="flex min-w-0 flex-[1_1_280px] flex-col gap-6.5">
+                <div className="flex flex-wrap items-center gap-8 p-8">
+                  <dl className="flex min-w-0 flex-[1_1_280px] flex-col gap-6.5">
+                    <div>
+                      <dt className="text-sm text-surface-alt">
+                        {t("pagos.cuenta.label_numero", "Número de cuenta")}
+                      </dt>
+                      <dd className="mt-1.5 flex flex-wrap items-center gap-3.5">
+                        <span className="font-mono text-[clamp(1.625rem,3vw,2.125rem)] tracking-[0.04em] tabular-nums text-body">
+                          {t("pagos.cuenta.numero", account.accountNumber)}
+                        </span>
+                        <CopyButton
+                          value={account.accountNumber}
+                          label={`número de cuenta ${account.bank}`}
+                        />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-sm text-surface-alt">
+                        {t("pagos.cuenta.label_titular", "Titular")}
+                      </dt>
+                      <dd className="mt-1.5 text-[19px] font-medium text-body">
+                        {t("pagos.cuenta.titular", account.holder)}
+                      </dd>
+                    </div>
+                    {/* Optional: hidden until the lab provides the tax id. */}
+                    {account.taxId ? (
                       <div>
                         <dt className="text-sm text-surface-alt">
-                          {t("pagos.cuenta.label_numero", "Número de cuenta")}
+                          {t("pagos.cuenta.label_nit", "NIT")}
                         </dt>
-                        <dd className="mt-1.5 flex flex-wrap items-center gap-3.5">
-                          <span className="font-mono text-[clamp(1.625rem,3vw,2.125rem)] tracking-[0.04em] tabular-nums text-body">
-                            {t("pagos.cuenta.numero", account.accountNumber)}
-                          </span>
-                          <CopyButton
-                            value={account.accountNumber}
-                            label={`número de cuenta ${account.bank}`}
-                          />
-                        </dd>
+                        <dd className="mt-1.5 font-mono text-body">{account.taxId}</dd>
                       </div>
-                      <div>
-                        <dt className="text-sm text-surface-alt">
-                          {t("pagos.cuenta.label_titular", "Titular")}
-                        </dt>
-                        <dd className="mt-1.5 text-[19px] font-medium text-body">
-                          {t("pagos.cuenta.titular", account.holder)}
-                        </dd>
-                      </div>
-                      {/* Optional: hidden until the lab provides the tax id. */}
-                      {account.taxId ? (
-                        <div>
-                          <dt className="text-sm text-surface-alt">
-                            {t("pagos.cuenta.label_nit", "NIT")}
-                          </dt>
-                          <dd className="mt-1.5 font-mono text-body">{account.taxId}</dd>
-                        </div>
-                      ) : null}
-                    </dl>
+                    ) : null}
+                  </dl>
 
-                    <figure className="flex flex-none flex-col items-center gap-3">
-                      <Image
-                        src={t("pagos.qr.imagen", "/images/qr-cuenta.webp")}
-                        alt={`Código QR de la ${account.accountType.toLowerCase()} de ${account.bank} de ${BRAND_NAME}`}
-                        width={200}
-                        height={208}
-                        className="h-auto w-full max-w-[200px] rounded-2xl bg-white p-3"
-                      />
-                      <figcaption className="max-w-[200px] text-center text-sm text-surface-alt">
-                        {t("pagos.qr.texto", "Escanea el QR desde tu app bancaria.")}
-                      </figcaption>
-                    </figure>
-                  </div>
-                </article>
-              </Reveal>
+                  <figure className="flex flex-none flex-col items-center gap-3">
+                    <Image
+                      src={t("pagos.qr.imagen", "/images/qr-cuenta.webp")}
+                      alt={`Código QR de la ${account.accountType.toLowerCase()} de ${account.bank} de ${BRAND_NAME}`}
+                      width={200}
+                      height={208}
+                      className={cn("h-auto w-full max-w-[200px] bg-white p-3", RADIUS)}
+                    />
+                    <figcaption className="max-w-[200px] text-center text-sm text-surface-alt">
+                      {t("pagos.qr.texto", "Escanea el QR desde tu app bancaria.")}
+                    </figcaption>
+                  </figure>
+                </div>
+              </article>
             </li>
           ))}
         </ul>
@@ -205,7 +205,7 @@ export default async function PaymentsPage() {
                     </span>
                     {!last && <span aria-hidden className="mt-2 w-px flex-1 bg-border" />}
                   </div>
-                  <Reveal delay={i * 0.08} className="flex min-w-0 flex-col gap-2.5 pt-1.5">
+                  <div className="flex min-w-0 flex-col gap-2.5 pt-1.5">
                     <div>
                       <h3 className="mb-1.5 font-heading text-[22px] font-semibold text-body">
                         {step.title}
@@ -226,7 +226,7 @@ export default async function PaymentsPage() {
                         {t("pagos.pasos.boton", "Enviar comprobante por WhatsApp")}
                       </a>
                     )}
-                  </Reveal>
+                  </div>
                 </li>
               );
             })}
