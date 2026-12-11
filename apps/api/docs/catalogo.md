@@ -155,12 +155,12 @@ Antes de guardar, la URL devuelta debe empezar con `https://res.cloudinary.com/<
 
 ## 8. Consumo desde `apps/web`
 
-- `apps/web/lib/api-catalog.ts` envuelve `fetchServices()` con `"use cache"`, `cacheTag("catalog")` y `cacheLife("catalogo")` (perfil de `apps/web/next.config.ts`: `stale` 30 s, `revalidate` 10 s, `expire` 5 min; el `stale` no puede bajar de 30 s o el build deja de prerenderizar la ruta); el `fetch` a la API usa `next: { revalidate: 10, tags: ["catalog"] }` para que la respuesta de la API no imponga su propio `max-age`. Si la API no responde en 3 s usa el catálogo local de respaldo.
+- `apps/web/lib/api-catalog.ts` envuelve `fetchServices()` con `"use cache"`, `cacheTag("catalog")` y `cacheLife("catalogo")` (perfil de `apps/web/next.config.ts`: `stale` 30 s, `revalidate` 10 s, `expire` 5 min; el `stale` no puede bajar de 30 s o el build deja de prerenderizar la ruta); el `fetch` a la API usa `next: { revalidate: 10, tags: ["catalog"] }` para que la respuesta de la API no imponga su propio `max-age`. Si la API no responde en 3 s o falla en la primera página, `fetchServices()` devuelve `[]` (si falla una página posterior conserva las filas ya leídas): no hay catálogo local de respaldo y no se inventa ningún servicio. `apps/web/lib/catalog.ts` solo guarda el mapa de imágenes por servicio (`SERVICE_IMAGES`).
 - `apps/web/app/api/catalogo/eventos/route.ts` es un puente SSE: se conecta a la API y reenvía `event: catalogo` al navegador.
 - La invalidación del cache la hace `POST /api/catalogo/revalidar` (`revalidateTag("catalog", { expire: 0 })` + `revalidatePath`), y el puente la llama al recibir un evento. Tiene que ser una request aparte: `revalidateTag` solo registra el tag en las revalidaciones pendientes de la request actual, que se aplican cuando la respuesta termina, y la del puente es un stream que nunca termina.
 - `apps/web/components/catalog-live.tsx` escucha el evento en el navegador y hace `router.refresh()`.
 - El componente está montado una sola vez en `apps/web/app/layout.tsx`, así todas las páginas reaccionan a un cambio de catálogo o de contenido.
-- El sitio público ya no ofrece el PDF: se quitó el botón "Ver precios" y el proxy `apps/web/app/api/catalogo/pdf/route.ts`. Los precios se cotizan caso por caso por WhatsApp. `GET /catalogo/pdf` sigue en la API para la vista previa del panel admin y para que el portal de clínicas pueda generar el PDF.
+- El sitio público ya no ofrece el PDF: se quitó el botón "Ver precios" y el proxy `apps/web/app/api/catalogo/pdf/route.ts`. Los precios se cotizan caso por caso por WhatsApp. `GET /catalogo/pdf` sigue en la API (público, con throttle) y hoy solo lo consume la vista previa del panel admin.
 
 Sin la API, el sitio no inventa servicios: las páginas del catálogo se muestran vacías.
 

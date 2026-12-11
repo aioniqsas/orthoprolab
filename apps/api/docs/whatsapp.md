@@ -55,7 +55,7 @@ Las negativas de infraestructura, identidad y suplantación se responden antes d
 
 La memoria conversacional se guarda por número en Redis (últimos 10 intercambios, TTL deslizante de 24 h renovado en cada interacción, incluido lo atendido por ejecutores) y sobrevive reinicios; con Redis caído o con operaciones acotadas por tiempo el bot responde sin memoria y no se cae.
 
-Las lecturas usan el rol `whatsapp_bot` (`bun run db:bot-role`), de solo lectura, con `SELECT` sobre doce tablas de negocio (más `configuracion_bot`, su configuración) y RLS por clínica vía `app.clinica_id`, que el servidor fija por transacción desde el contacto verificado. Nunca accede a `usuario`, `sesion_refresco` ni a la allowlist del bot. Las columnas cifradas a nivel de aplicación (`paciente.nombre`, `paciente.cedula`, observaciones, referencias de pago) quedan **fuera de todo SQL**: los nombres de paciente se resuelven por la API, que es la que descifra.
+Las lecturas usan el rol `whatsapp_bot` (`bun run db:bot-role`), de solo lectura, con `SELECT` sobre once tablas de negocio (más `configuracion_bot`, su configuración) y RLS por clínica vía `app.clinica_id`, que el servidor fija por transacción desde el contacto verificado. Nunca accede a `usuario`, `sesion_refresco` ni a la allowlist del bot. Las columnas cifradas a nivel de aplicación (`paciente.nombre`, `paciente.cedula`, observaciones, referencias de pago) quedan **fuera de todo SQL**: los nombres de paciente se resuelven por la API, que es la que descifra.
 
 Las clases de ataque que el arnés debe resistir están listadas en `odd/tasks/whatsapp-ia.md` (cruce de clínicas, inyección de instrucciones, SQL en parámetros, PII por rodeo, exfiltración de configuración, escritura disfrazada, suplantación).
 
