@@ -10,6 +10,7 @@ import { getClinica } from "@/lib/data/repository";
 import { ListSkeleton } from "../../../_components/list-skeleton";
 import { PageHeader } from "../../../_components/page-header";
 import { ClinicaAcciones } from "./clinica-acciones";
+import { AgregarDoctorForm } from "./agregar-doctor-form";
 
 export const metadata: Metadata = { title: "Detalle de clínica" };
 
@@ -66,6 +67,9 @@ async function ClinicaDetail({ params }: { params: Promise<{ id: string }> }) {
             ))}
           </ul>
         )}
+        <div className="mt-5">
+          <AgregarDoctorForm clinicaId={String(clinica.id)} />
+        </div>
       </section>
     </div>
   );

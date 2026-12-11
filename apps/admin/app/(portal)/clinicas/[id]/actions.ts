@@ -52,6 +52,53 @@ export async function editarClinica(
   return { ok: false, error: "Error inesperado" };
 }
 
+export type AgregarDoctorResult = { ok: boolean; error?: string };
+
+export async function crearDoctorClinica(
+  clinicaId: string,
+  _prevState: AgregarDoctorResult | null,
+  formData: FormData,
+): Promise<AgregarDoctorResult> {
+  const nombres = (formData.get("nombres") as string | null)?.trim();
+  const apellidos = (formData.get("apellidos") as string | null)?.trim();
+  const correo = (formData.get("correo") as string | null)?.trim() || undefined;
+  const clinicaIdNum = Number(clinicaId);
+
+  if (!nombres || !apellidos) {
+    return { ok: false, error: "Los nombres y apellidos son obligatorios." };
+  }
+  if (!Number.isInteger(clinicaIdNum) || clinicaIdNum < 1) {
+    return { ok: false, error: "Clínica no válida." };
+  }
+
+  try {
+    const res = await fetch(`${API_URL}/doctores`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: await authCookie(),
+      },
+      body: JSON.stringify({
+        nombres,
+        apellidos,
+        ...(correo ? { correo } : {}),
+        clinicaId: clinicaIdNum,
+      }),
+    });
+
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      return { ok: false, error: errorFrom(body, "Error al crear el doctor") };
+    }
+
+    revalidatePath(`/clinicas/${clinicaId}`);
+    revalidatePath("/clinicas");
+    redirect(`/clinicas/${clinicaId}`);
+  } catch {
+    return { ok: false, error: "No se pudo conectar con el servidor" };
+  }
+}
+
 export async function eliminarClinica(
   id: string,
 ): Promise<{ ok: boolean; error?: string }> {
