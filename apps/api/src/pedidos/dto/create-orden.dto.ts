@@ -29,6 +29,11 @@ export class CreateDetalleOrdenDto {
   @MaxLength(120)
   servicio!: string;
 
+  /** Optional catalog reference: price/name come from the server-side catalog. */
+  @IsOptional()
+  @IsString()
+  servicioId?: string;
+
   @IsInt()
   @Min(1)
   @Max(99)

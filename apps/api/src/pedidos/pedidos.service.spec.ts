@@ -3,6 +3,7 @@ import { PedidosService } from './pedidos.service.js';
 import { PacienteDoctor } from '../pacientes/paciente-doctor.entity.js';
 import { Paciente } from '../pacientes/paciente.entity.js';
 import { EstadoOrden } from '../catalogo/estado-orden.entity.js';
+import { Servicio } from '../catalogo/servicio.entity.js';
 import { HistorialEstadoOrden } from './historial-estado-orden.entity.js';
 import { Orden } from './orden.entity.js';
 import { DetalleOrden } from './detalle-orden.entity.js';
@@ -23,6 +24,7 @@ function montar(opciones: {
   linkExistente: boolean;
   linkEliminado?: boolean;
   pacienteExiste?: boolean;
+  servicio?: { id: string; nombre: string; precio: string; activo: boolean } | null;
 }) {
   const guardados: { entidad: unknown; valor: unknown }[] = [];
 
@@ -39,6 +41,9 @@ function montar(opciones: {
               ...(opciones.linkEliminado ? { eliminadoEn: new Date() } : {}),
             }
           : null;
+      }
+      if (entidad === Servicio) {
+        return opciones.servicio ?? null;
       }
       // EstadoOrden
       return { id: '1', codigo: 'creada' };
@@ -102,6 +107,131 @@ describe('PedidosService.create · paciente de otra clínica', () => {
     await expect(service.create(dto as never, 'usuario-1')).rejects.toBeInstanceOf(
       BadRequestException,
     );
+  });
+});
+
+describe('PedidosService.create · precio desde catálogo (texto verbatim)', () => {
+  const servicioCatalogo = {
+    id: '5',
+    nombre: 'Corona de zirconia',
+    precio: '60000.00',
+    activo: true,
+  };
+
+  const conTexto = (servicio: string, cantidad = 1) => ({
+    doctorId: '7',
+    pacienteId: 42,
+    detalles: [{ servicio, servicioId: '5', cantidad, dientes: [11], colorDiente: 'A2' }],
+  });
+
+  const unicoDetalle = (guardados: Array<{ entidad: unknown; valor: unknown }>) =>
+    guardados.filter((g) => g.entidad === DetalleOrden)[0]?.valor;
+  const unicaOrden = (guardados: Array<{ entidad: unknown; valor: unknown }>) =>
+    guardados.filter((g) => g.entidad === Orden)[0]?.valor;
+
+  it('coincidencia exacta normalizada: texto verbatim y snapshot del precio', async () => {
+    const { service, guardados } = montar({ linkExistente: true, servicio: servicioCatalogo });
+
+    await service.create(conTexto('CORONA DE ZIRCÓNIA', 2) as never, 'usuario-1');
+
+    expect(unicoDetalle(guardados)).toMatchObject({
+      servicio: 'CORONA DE ZIRCÓNIA',
+      precioUnitario: '60000.00',
+      cantidad: 2,
+      dientes: [11],
+    });
+    expect(unicaOrden(guardados)).toMatchObject({ valor: '120000.00' });
+  });
+
+  it('coincidencia por segmento separado por ;: texto completo verbatim y snapshot', async () => {
+    const texto = 'Ajuste de oclusión; CORONA DE ZIRCONIA; pulido';
+    const { service, guardados } = montar({ linkExistente: true, servicio: servicioCatalogo });
+
+    await service.create(conTexto(texto) as never, 'usuario-1');
+
+    expect(unicoDetalle(guardados)).toMatchObject({
+      servicio: texto,
+      precioUnitario: '60000.00',
+    });
+    expect(unicaOrden(guardados)).toMatchObject({ valor: '60000.00' });
+  });
+
+  it('sin coincidencia: guarda el texto con precioUnitario null y sin error', async () => {
+    const { service, guardados } = montar({ linkExistente: true, servicio: servicioCatalogo });
+
+    await expect(
+      service.create(conTexto('texto libre distinto') as never, 'usuario-1'),
+    ).resolves.toBeDefined();
+
+    expect(unicoDetalle(guardados)).toMatchObject({
+      servicio: 'texto libre distinto',
+      precioUnitario: null,
+    });
+    expect(unicaOrden(guardados)).toMatchObject({ valor: '0.00' });
+  });
+
+  it('servicioId inexistente: guarda sin error y precio null', async () => {
+    const { service, guardados } = montar({ linkExistente: true, servicio: null });
+
+    await expect(
+      service.create(conTexto('Corona de zirconia') as never, 'usuario-1'),
+    ).resolves.toBeDefined();
+
+    expect(unicoDetalle(guardados)).toMatchObject({
+      servicio: 'Corona de zirconia',
+      precioUnitario: null,
+    });
+  });
+
+  it('servicioId inactivo: guarda sin error y precio null', async () => {
+    const { service, guardados } = montar({
+      linkExistente: true,
+      servicio: { ...servicioCatalogo, activo: false },
+    });
+
+    await expect(
+      service.create(conTexto('Corona de zirconia') as never, 'usuario-1'),
+    ).resolves.toBeDefined();
+
+    expect(unicoDetalle(guardados)).toMatchObject({
+      servicio: 'Corona de zirconia',
+      precioUnitario: null,
+    });
+  });
+
+  it('sin servicioId queda legacy: precioUnitario null y valor 0.00; cantidad no se deriva de dientes', async () => {
+    const { service, guardados } = montar({ linkExistente: true });
+
+    await service.create(dto as never, 'usuario-1');
+
+    expect(unicoDetalle(guardados)).toMatchObject({
+      servicio: 'Corona de zirconia',
+      precioUnitario: null,
+      cantidad: 1,
+      dientes: [11],
+    });
+    expect(unicaOrden(guardados)).toMatchObject({ valor: '0.00' });
+  });
+
+  it('orden.valor suma solo las líneas con snapshot', async () => {
+    const { service, guardados } = montar({ linkExistente: true, servicio: servicioCatalogo });
+
+    await service.create(
+      {
+        doctorId: '7',
+        pacienteId: 42,
+        detalles: [
+          { servicio: 'Corona de zirconia', servicioId: '5', cantidad: 1, dientes: [11], colorDiente: 'A2' },
+          { servicio: 'Limpieza', cantidad: 3, dientes: [21], colorDiente: 'A2' },
+        ],
+      } as never,
+      'usuario-1',
+    );
+
+    const detalles = guardados.filter((g) => g.entidad === DetalleOrden);
+    expect(detalles).toHaveLength(2);
+    expect(detalles[1]?.valor).toMatchObject({ servicio: 'Limpieza', precioUnitario: null });
+    expect(unicaOrden(guardados)).toMatchObject({ valor: '60000.00' });
   });
 });
 

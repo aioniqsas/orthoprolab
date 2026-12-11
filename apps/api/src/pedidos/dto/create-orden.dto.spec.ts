@@ -60,6 +60,47 @@ describe('CreateOrdenDto', () => {
     );
   });
 
+  it('accepts an optional catalog servicioId alongside the free-text name', async () => {
+    const dto = await validate({
+      ...base,
+      detalles: [
+        {
+          servicio: 'Corona de zirconia',
+          servicioId: '5',
+          cantidad: 1,
+          dientes: [11],
+          colorDiente: 'A2',
+        },
+      ],
+    });
+    expect(dto.detalles[0]?.servicioId).toBe('5');
+  });
+
+  it('rejects a non-string servicioId and any client-sent price field', async () => {
+    const conIdNumerico = {
+      ...base,
+      detalles: [
+        { servicio: 'Corona', servicioId: 5, cantidad: 1, dientes: [11], colorDiente: 'A2' },
+      ],
+    };
+    await expect(validate(conIdNumerico)).rejects.toBeInstanceOf(BadRequestException);
+
+    const conPrecio = {
+      ...base,
+      detalles: [
+        {
+          servicio: 'Corona',
+          servicioId: '5',
+          precioUnitario: '1.00',
+          cantidad: 1,
+          dientes: [11],
+          colorDiente: 'A2',
+        },
+      ],
+    };
+    await expect(validate(conPrecio)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
   it('rejects a blank or oversized shade', async () => {
     const conColor = (colorDiente: string) => ({
       ...base,
