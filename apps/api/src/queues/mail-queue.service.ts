@@ -2,6 +2,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Queue } from 'bullmq';
+import { hasMailTransport } from './mail-transport.factory.js';
 import { MAIL_JOB, MAIL_QUEUE } from './queues.constants.js';
 
 export interface EnviarResult {
@@ -111,10 +112,6 @@ export class MailQueueService {
   }
 
   private smtpConfigured(): boolean {
-    return Boolean(
-      this.config.get<string>('SMTP_HOST') &&
-        this.config.get<string>('SMTP_USER') &&
-        this.config.get<string>('SMTP_PASS'),
-    );
+    return hasMailTransport(this.config);
   }
 }
