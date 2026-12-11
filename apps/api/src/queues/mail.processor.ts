@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { ConfigService } from '@nestjs/config';
 import type { Job } from 'bullmq';
 import nodemailer from 'nodemailer';
@@ -73,5 +73,22 @@ export class MailProcessor extends WorkerHost {
     } finally {
       transport.close();
     }
+  }
+
+  /**
+   * After the last attempt the mail is lost: log it loudly and drop the body,
+   * which can hold a generated password. The failed job (subject, recipients,
+   * reason) stays queryable through GET /correos/fallidos.
+   */
+  @OnWorkerEvent('failed')
+  async onFailed(job: Job<MailJobPayload> | undefined, error: Error) {
+    if (!job) return;
+    if (job.attemptsMade < (job.opts.attempts ?? 1)) return;
+    this.logger.error(
+      `Mail job ${job.id} gave up after ${job.attemptsMade} attempts ("${job.data.subject}"): ${error.message}`,
+    );
+    await job
+      .updateData({ ...job.data, html: null, text: null, attachments: [] })
+      .catch(() => undefined);
   }
 }

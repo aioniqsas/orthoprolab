@@ -11,6 +11,7 @@ import { DataSource, Repository } from 'typeorm';
 import { cedulaHash } from '../crypto/cedula.js';
 import { PasswordService } from '../crypto/password.service.js';
 import { MailerAuthService } from '../auth/mailer-auth.service.js';
+import { toEnvioCorreo, type EnvioCorreo } from '../queues/mail-envio.js';
 import { Clinica } from './clinica.entity.js';
 import { CreateUsuarioDto } from './dto/create-usuario.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
@@ -176,7 +177,9 @@ export class UsuariosService {
     };
   }
 
-  async create(dto: CreateUsuarioDto): Promise<UsuarioPublico> {
+  async create(
+    dto: CreateUsuarioDto,
+  ): Promise<UsuarioPublico & { envioCorreo: EnvioCorreo }> {
     const rol = await this.rolRepo.findOneBy({ nombre: dto.rol });
     if (!rol) {
       throw new BadRequestException(`Rol '${dto.rol}' no encontrado`);
@@ -235,19 +238,20 @@ export class UsuariosService {
       };
     });
 
-    const { sent, error } = await this.mailerAuth.sendWelcome(
+    const envio = await this.mailerAuth.sendWelcome(
       dto.correo,
       `${dto.nombres} ${dto.apellidos}`,
       dto.correo,
       rawPassword,
     );
+    const { sent, error } = envio;
     if (!sent) {
       this.logger.warn(
         `Welcome email not sent for user ${result.id}: ${error ?? 'unknown'}`,
       );
     }
 
-    return result;
+    return { ...result, envioCorreo: toEnvioCorreo(envio) };
   }
 
   async update(id: string, dto: UpdateUsuarioDto): Promise<UsuarioPublico> {
@@ -291,7 +295,9 @@ export class UsuariosService {
   }
 
   /** Generates a new random password, stores its hash, and sends a welcome email. */
-  async regenerarCredenciales(id: string): Promise<{ ok: true }> {
+  async regenerarCredenciales(
+    id: string,
+  ): Promise<{ ok: true; envioCorreo: EnvioCorreo }> {
     const usuario = await this.usuarioRepo.findOneBy({ id });
     if (!usuario) throw new NotFoundException(`Usuario ${id} no encontrado`);
 
@@ -299,18 +305,18 @@ export class UsuariosService {
     usuario.passwordHash = await this.passwordService.hash(rawPassword);
     await this.usuarioRepo.save(usuario);
 
-    const { sent, error } = await this.mailerAuth.sendWelcome(
+    const envio = await this.mailerAuth.sendWelcome(
       usuario.correo,
       `${usuario.nombres} ${usuario.apellidos}`,
       usuario.correo,
       rawPassword,
     );
-    if (!sent) {
+    if (!envio.sent) {
       this.logger.warn(
-        `Credentials email not sent for user ${id}: ${error ?? 'unknown'}`,
+        `Credentials email not sent for user ${id}: ${envio.error ?? 'unknown'}`,
       );
     }
 
-    return { ok: true };
+    return { ok: true, envioCorreo: toEnvioCorreo(envio) };
   }
 }

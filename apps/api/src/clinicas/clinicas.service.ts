@@ -23,6 +23,7 @@ const CLINICA_ORDER_COLUMNS: Record<string, string> = {
 };
 import { CuentaCobro } from '../cuentas-cobro/cuenta-cobro.entity.js';
 import { MailerAuthService } from '../auth/mailer-auth.service.js';
+import { toEnvioCorreo, type EnvioCorreo } from '../queues/mail-envio.js';
 import { cedulaHash } from '../crypto/cedula.js';
 import { PasswordService } from '../crypto/password.service.js';
 import { Clinica } from '../usuarios/clinica.entity.js';
@@ -149,7 +150,9 @@ export class ClinicasService {
     };
   }
 
-  async create(dto: CreateClinicaDto): Promise<Clinica> {
+  async create(
+    dto: CreateClinicaDto,
+  ): Promise<Clinica & { envioCorreo: EnvioCorreo }> {
     const rolClinica = await this.rolRepo.findOneBy({ nombre: 'clinica' });
     if (!rolClinica) {
       throw new BadRequestException("Rol 'clinica' no encontrado");
@@ -196,19 +199,21 @@ export class ClinicasService {
       return created;
     });
 
-    const { sent, error } = await this.mailerAuth.sendWelcome(
+    const envio = await this.mailerAuth.sendWelcome(
       dto.correo,
       `${dto.adminNombres} ${dto.adminApellidos}`,
       dto.correo,
       rawPassword,
     );
+    const { sent, error } = envio;
     if (!sent) {
       this.logger.warn(
         `Welcome email not sent for new clinic ${clinica.id}: ${error ?? 'unknown'}`,
       );
     }
 
-    return clinica;
+    // Assign onto the entity (not a spread) so serialization stays unchanged.
+    return Object.assign(clinica, { envioCorreo: toEnvioCorreo(envio) });
   }
 
   async update(id: string, dto: UpdateClinicaDto): Promise<Clinica> {

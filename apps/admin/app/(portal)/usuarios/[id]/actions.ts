@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { API_URL } from "@/lib/api";
+import { correoNoEnviado } from "../aviso-correo";
 
 export type EditarUsuarioResult = { ok: false; error: string };
 
@@ -89,7 +90,7 @@ export async function toggleActivoUsuario(
 
 export async function regenerarCredenciales(
   id: string,
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; correoEnviado?: boolean }> {
   try {
     const res = await fetch(`${API_URL}/usuarios/${id}/regenerar-credenciales`, {
       method: "POST",
@@ -101,6 +102,35 @@ export async function regenerarCredenciales(
       return { ok: false, error: errorFrom(body, "Error al regenerar credenciales") };
     }
 
+    const body = await res.json().catch(() => null);
+    return { ok: true, correoEnviado: !correoNoEnviado(body) };
+  } catch {
+    return { ok: false, error: "No se pudo conectar con el servidor" };
+  }
+}
+
+/** Sets a password chosen by the admin; no mail is involved (API enforces 12+ chars). */
+export async function establecerPassword(
+  id: string,
+  nuevaPassword: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (nuevaPassword.length < 12) {
+    return { ok: false, error: "La contraseña debe tener al menos 12 caracteres." };
+  }
+  try {
+    const res = await fetch(`${API_URL}/usuarios/${id}/reset-password`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: await authCookie(),
+      },
+      body: JSON.stringify({ nuevaPassword }),
+    });
+
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      return { ok: false, error: errorFrom(body, "Error al definir la contraseña") };
+    }
     return { ok: true };
   } catch {
     return { ok: false, error: "No se pudo conectar con el servidor" };

@@ -9,6 +9,7 @@ import { HttpRetryController } from './http-retry.controller.js';
 import { HttpRetryProcessor } from './http-retry.processor.js';
 import { HttpRetryQueueService } from './http-retry.queue.service.js';
 import { IdempotencyInterceptor } from './idempotency.interceptor.js';
+import { MailFailuresController } from './mail-failures.controller.js';
 import { MailProcessor } from './mail.processor.js';
 import { MailQueueService } from './mail-queue.service.js';
 import {
@@ -56,7 +57,7 @@ const redisOptions = (config: ConfigService<EnvConfig, true>) => ({
       { name: HTTP_RETRY_QUEUE },
     ),
   ],
-  controllers: [HttpRetryController],
+  controllers: [HttpRetryController, MailFailuresController],
   providers: [
     QueuesService,
     SystemProcessor,

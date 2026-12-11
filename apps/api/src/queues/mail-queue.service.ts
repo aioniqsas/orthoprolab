@@ -9,6 +9,16 @@ export interface EnviarResult {
   error?: string;
 }
 
+/** A mail that exhausted its retries. Never carries the body (it may hold credentials). */
+export interface FailedMail {
+  id: string | null;
+  asunto: string;
+  destinatarios: string[];
+  intentos: number;
+  error: string | null;
+  fecha: string | null;
+}
+
 export interface MailAttachment {
   filename: string;
   contentBase64: string;
@@ -81,6 +91,23 @@ export class MailQueueService {
       this.logger.error(`Could not queue "${mail.subject}": ${msg}`);
       return { sent: false, error: msg };
     }
+  }
+
+  /** Failed jobs stay in Redis (removeOnFail), so they double as the failure log. */
+  async listFailed(limit = 50): Promise<FailedMail[]> {
+    const size = Math.min(Math.max(Math.trunc(limit) || 50, 1), 200);
+    const jobs = await this.queue.getFailed(0, size - 1);
+    return jobs.map((job) => {
+      const data = job.data as Partial<MailJobPayload>;
+      return {
+        id: job.id ?? null,
+        asunto: data.subject ?? '',
+        destinatarios: data.to ?? [],
+        intentos: job.attemptsMade,
+        error: job.failedReason ?? null,
+        fecha: job.finishedOn ? new Date(job.finishedOn).toISOString() : null,
+      };
+    });
   }
 
   private smtpConfigured(): boolean {
