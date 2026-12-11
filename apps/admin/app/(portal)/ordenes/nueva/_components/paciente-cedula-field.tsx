@@ -5,11 +5,13 @@ import { Loader2 } from "lucide-react";
 interface Props {
   onFound(paciente: { id: string; nombre: string }): void;
   onCleared(): void;
+  /** Reports current cedula/nombre/found-patient state for client-side validation. */
+  onValueChange?(value: { cedula: string; nombre: string; pacienteId: string }): void;
 }
 
 type Status = "idle" | "searching" | "found" | "new";
 
-export function PacienteCedulaField({ onFound, onCleared }: Props) {
+export function PacienteCedulaField({ onFound, onCleared, onValueChange }: Props) {
   const [cedula, setCedula] = useState("");
   const [nombre, setNombre] = useState("");
   const [status, setStatus] = useState<Status>("idle");
@@ -19,10 +21,20 @@ export function PacienteCedulaField({ onFound, onCleared }: Props) {
   const prevStatusRef = useRef<Status>("idle");
   const onFoundRef = useRef(onFound);
   const onClearedRef = useRef(onCleared);
+  const onValueChangeRef = useRef(onValueChange);
   useEffect(() => {
     onFoundRef.current = onFound;
     onClearedRef.current = onCleared;
-  });
+    onValueChangeRef.current = onValueChange;
+  }, [onFound, onCleared, onValueChange]);
+
+  useEffect(() => {
+    onValueChangeRef.current?.({
+      cedula,
+      nombre,
+      pacienteId: status === "found" ? foundId : "",
+    });
+  }, [cedula, nombre, status, foundId]);
 
   function handleCedulaChange(e: React.ChangeEvent<HTMLInputElement>) {
     const value = e.target.value;
