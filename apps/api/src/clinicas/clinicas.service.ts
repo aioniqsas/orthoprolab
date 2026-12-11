@@ -21,6 +21,7 @@ const CLINICA_ORDER_COLUMNS: Record<string, string> = {
   nombre: 'c.nombre',
   creado: 'c.fechaCreacion',
 };
+import { CuentaCobro } from '../cuentas-cobro/cuenta-cobro.entity.js';
 import { MailerAuthService } from '../auth/mailer-auth.service.js';
 import { cedulaHash } from '../crypto/cedula.js';
 import { PasswordService } from '../crypto/password.service.js';
@@ -219,10 +220,49 @@ export class ClinicasService {
     return this.clinicaRepo.save(clinica);
   }
 
+  /**
+   * Hard-deletes the clinic in one transaction — but only when it has no
+   * doctors and no cuentas de cobro; otherwise it is a clear conflict, never
+   * a silent "success" that leaves the record behind (the old soft-disable
+   * returned 204 while the clinic stayed in the listing).
+   * Users linked by `clinica_id` (the auto-created clinic account included)
+   * are detached and deactivated instead of deleted: `usuario` is referenced
+   * with RESTRICT by historial/sesiones, so deleting the row would fail;
+   * detaching keeps the audit trail and always unblocks the clinic delete.
+   */
   async remove(id: string): Promise<void> {
     const clinica = await this.clinicaRepo.findOneBy({ id });
     if (!clinica) throw new NotFoundException(`Clínica ${id} no encontrada`);
-    clinica.activo = false;
-    await this.clinicaRepo.save(clinica);
+
+    await this.dataSource.transaction(async (manager) => {
+      const doctores = await manager.count(Doctor, { where: { clinicaId: id } });
+      if (doctores > 0) {
+        throw new ConflictException(
+          'No se puede eliminar la clínica porque tiene doctores asociados.',
+        );
+      }
+      const cuentas = await manager.count(CuentaCobro, { where: { clinicaId: id } });
+      if (cuentas > 0) {
+        throw new ConflictException(
+          'No se puede eliminar la clínica porque tiene cuentas de cobro asociadas.',
+        );
+      }
+
+      const usuarios = await manager.find(Usuario, { where: { clinicaId: id } });
+      if (
+        clinica.usuarioBotId &&
+        usuarios.some((u) => u.id === clinica.usuarioBotId)
+      ) {
+        await manager.update(Clinica, { id }, { usuarioBotId: null });
+      }
+      for (const usuario of usuarios) {
+        await manager.update(Usuario, { id: usuario.id }, { clinicaId: null, activo: false });
+      }
+
+      const resultado = await manager.delete(Clinica, id);
+      if (!resultado.affected) {
+        throw new ConflictException('La clínica no pudo eliminarse.');
+      }
+    });
   }
 }

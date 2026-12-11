@@ -24,17 +24,23 @@ export class CreateClinicaDto {
       .toLowerCase()
       .trim(),
   )
-  @IsEmail()
+  @IsEmail({}, { message: 'El correo no es válido.' })
   correo!: string;
 
-  @IsString()
-  @Matches(/^[A-Za-zÁÉÍÓÚáéíóúÑñÜü' -]{1,100}$/)
+  @IsString({ message: 'Los nombres deben ser texto.' })
+  @Matches(/^[A-Za-zÁÉÍÓÚáéíóúÑñÜü' -]{1,100}$/, {
+    message: 'Los nombres solo pueden contener letras, espacios, guiones y apóstrofes.',
+  })
   adminNombres!: string;
 
-  @IsString()
-  @Matches(/^[A-Za-zÁÉÍÓÚáéíóúÑñÜü' -]{1,100}$/)
+  @IsString({ message: 'Los apellidos deben ser texto.' })
+  @Matches(/^[A-Za-zÁÉÍÓÚáéíóúÑñÜü' -]{1,100}$/, {
+    message: 'Los apellidos solo pueden contener letras, espacios, guiones y apóstrofes.',
+  })
   adminApellidos!: string;
 
-  @Matches(/^\d{5,12}$/)
+  @Matches(/^\d{5,12}$/, {
+    message: 'La cédula debe tener entre 5 y 12 dígitos.',
+  })
   adminCedula!: string;
 }
