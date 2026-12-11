@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { isAdmin } from "@/lib/auth-guard";
-import { getOrden } from "@/lib/data/repository";
+import { getOrden, listServiciosPage } from "@/lib/data/repository";
 import { EditarOrdenForm } from "./editar-orden-form";
 
 export default function EditarOrdenPage({ params }: PageProps<"/ordenes/[id]/editar">) {
@@ -19,5 +19,12 @@ async function EditarOrden({ params }: { params: Promise<{ id: string }> }) {
   const orden = await getOrden(Number(id));
   if (!orden) notFound();
   if (orden.estado !== "creada") notFound();
-  return <EditarOrdenForm orden={orden} />;
+  const { data } = await listServiciosPage(undefined, 1, 100, { activo: true });
+  const servicios = data.map((s) => ({
+    id: s.id,
+    nombre: s.nombre,
+    precio: s.precio,
+    material: s.descripcion,
+  }));
+  return <EditarOrdenForm orden={orden} servicios={servicios} />;
 }

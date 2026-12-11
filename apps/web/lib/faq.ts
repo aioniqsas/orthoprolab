@@ -11,7 +11,7 @@ export const HOME_FAQ: FAQ[] = [
   },
   {
     pregunta: "¿Dónde veo los precios?",
-    respuesta: "Descarga el catálogo en PDF para ver el precio de cada línea.",
+    respuesta: "No publicamos precios en el sitio: escríbenos por WhatsApp y te cotizamos tu caso.",
   },
   {
     pregunta: "¿Cómo pago?",

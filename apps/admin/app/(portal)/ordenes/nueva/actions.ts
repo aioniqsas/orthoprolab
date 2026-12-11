@@ -43,6 +43,7 @@ export async function crearOrden(
   // Collect dynamic line items.
   const detalles: {
     servicio: string;
+    servicioId?: string;
     cantidad: number;
     dientes: number[];
     colorDiente: string;
@@ -69,8 +70,10 @@ export async function crearOrden(
     if (!color.ok) {
       return { ok: false, error: `Fila ${index + 1}: ${color.error}` };
     }
+    const servicioId = String(formData.get(`servicioId_${index}`) ?? "").trim();
     detalles.push({
       servicio,
+      ...(servicioId ? { servicioId } : {}),
       cantidad,
       dientes: dientes.dientes,
       colorDiente: color.color,

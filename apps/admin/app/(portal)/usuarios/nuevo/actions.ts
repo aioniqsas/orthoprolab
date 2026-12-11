@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { API_URL } from "@/lib/api";
+import { AVISO_CORREO_NO_ENVIADO, AVISO_CORREO_PARAM, correoNoEnviado } from "../aviso-correo";
 
 export type CrearUsuarioResult = { ok: false; error: string };
 
@@ -57,8 +58,9 @@ export async function crearUsuario(
       return { ok: false, error: errorFrom(body, "Error al crear el usuario") };
     }
 
-    const created = (await res.json()) as { id: string };
-    redirect(`/usuarios/${created.id}`);
+    const created = (await res.json()) as { id: string; envioCorreo?: { enviado: boolean } };
+    const aviso = correoNoEnviado(created) ? `?${AVISO_CORREO_PARAM}=${AVISO_CORREO_NO_ENVIADO}` : "";
+    redirect(`/usuarios/${created.id}${aviso}`);
   } catch (err) {
     if (err instanceof Error && err.message === "NEXT_REDIRECT") {
       throw err;

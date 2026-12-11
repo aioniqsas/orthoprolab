@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { API_URL } from "@/lib/api";
+import { AVISO_CORREO_NO_ENVIADO, AVISO_CORREO_PARAM, correoNoEnviado } from "../../usuarios/aviso-correo";
 
 export type CrearClinicaResult = { ok: false; error: string };
 
@@ -59,8 +60,9 @@ export async function crearClinica(
       return { ok: false, error: errorFrom(body, "Error al crear la clínica") };
     }
 
-    const created = (await res.json()) as { id: string };
-    redirect(`/clinicas/${created.id}`);
+    const created = (await res.json()) as { id: string; envioCorreo?: { enviado: boolean } };
+    const aviso = correoNoEnviado(created) ? `?${AVISO_CORREO_PARAM}=${AVISO_CORREO_NO_ENVIADO}` : "";
+    redirect(`/clinicas/${created.id}${aviso}`);
   } catch (err) {
     if (err instanceof Error && err.message === "NEXT_REDIRECT") {
       throw err;

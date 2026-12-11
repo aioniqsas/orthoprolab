@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { buttonVariants } from "@repo/ui/components/button";
 import { cn } from "@repo/ui/lib/utils";
 import { FaqPageJsonLd, JsonLd } from "@/components/json-ld";
-import { Reveal } from "@/components/reveal";
 import { fetchContenido, texto } from "@/lib/content";
 import { ARTICLE_FAQ, faqConContenido } from "@/lib/faq";
 import { CTA_BASE, RADIUS } from "@/lib/ui";
@@ -179,7 +178,7 @@ export default async function OrthodonticsLabArticlePage() {
         <p className={P}>
           {t(
             "articulo.proceso.precios",
-            "Los precios de cada línea están en el catálogo en PDF. Para dudas del caso, escribes directo al laboratorio por WhatsApp.",
+            "Los precios dependen de cada caso. Escríbenos por WhatsApp y te cotizamos el tuyo.",
           )}
         </p>
       </article>
@@ -203,7 +202,7 @@ export default async function OrthodonticsLabArticlePage() {
       </section>
 
       <section className="mx-auto mb-28 max-w-[760px] px-6">
-        <Reveal
+        <div
           className={cn(
             "flex flex-wrap items-center justify-between gap-5 border border-border bg-surface-raised p-8",
             RADIUS,
@@ -220,7 +219,7 @@ export default async function OrthodonticsLabArticlePage() {
           >
             {t("articulo.cta.boton", "Escribir por WhatsApp")}
           </a>
-        </Reveal>
+        </div>
       </section>
     </>
   );

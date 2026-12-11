@@ -65,7 +65,7 @@ El texto viaja en `q` y el navegador no filtra nada: los portales envían el té
 
 ## 5. El sitio público es la excepción
 
-`apps/web` necesita el catálogo **completo**, no una página: `fetchServices()` alimenta el grid de `/catalogo`, las rutas estáticas (`generateStaticParams`) y los servicios relacionados del detalle. Por eso recorre las páginas de `GET /catalogo/servicios` con `fetchAllPages` (`packages/ui/src/lib/fetch-all-pages.ts`), con un tope defensivo de 10 páginas de 100, y conserva `cacheTag("catalog")`, `cacheLife("catalogo")` y `next: { revalidate: 10, tags: ["catalog"] }`. Si la API no responde, usa el catálogo local de respaldo (`apps/web/lib/catalog.ts`).
+`apps/web` necesita el catálogo **completo**, no una página: `fetchServices()` alimenta el grid de `/catalogo`, las rutas estáticas (`generateStaticParams`) y los servicios relacionados del detalle. Por eso recorre las páginas de `GET /catalogo/servicios` con `fetchAllPages` (`packages/ui/src/lib/fetch-all-pages.ts`), con un tope defensivo de 10 páginas de 100, y conserva `cacheTag("catalog")`, `cacheLife("catalogo")` y `next: { revalidate: 10, tags: ["catalog"] }`. Si la API no responde o falla en la primera página, `fetchServices()` devuelve una lista vacía (si falla una posterior, `fetchAllPages` conserva las filas ya leídas): no hay catálogo local de respaldo ni servicios hardcodeados (`apps/web/lib/catalog.ts` solo guarda el mapa de imágenes por servicio).
 
 Los portales, en cambio, piden una sola página por render (`page`/`size` en la URL) salvo los datos de referencia que se consumen enteros en formularios y búsquedas de detalle (por ejemplo la lista de clínicas de un formulario), que sí recorren páginas.
 

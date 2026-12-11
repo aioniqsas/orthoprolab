@@ -2,11 +2,22 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Queue } from 'bullmq';
+import { hasMailTransport } from './mail-transport.factory.js';
 import { MAIL_JOB, MAIL_QUEUE } from './queues.constants.js';
 
 export interface EnviarResult {
   sent: boolean;
   error?: string;
+}
+
+/** A mail that exhausted its retries. Never carries the body (it may hold credentials). */
+export interface FailedMail {
+  id: string | null;
+  asunto: string;
+  destinatarios: string[];
+  intentos: number;
+  error: string | null;
+  fecha: string | null;
 }
 
 export interface MailAttachment {
@@ -83,11 +94,24 @@ export class MailQueueService {
     }
   }
 
+  /** Failed jobs stay in Redis (removeOnFail), so they double as the failure log. */
+  async listFailed(limit = 50): Promise<FailedMail[]> {
+    const size = Math.min(Math.max(Math.trunc(limit) || 50, 1), 200);
+    const jobs = await this.queue.getFailed(0, size - 1);
+    return jobs.map((job) => {
+      const data = job.data as Partial<MailJobPayload>;
+      return {
+        id: job.id ?? null,
+        asunto: data.subject ?? '',
+        destinatarios: data.to ?? [],
+        intentos: job.attemptsMade,
+        error: job.failedReason ?? null,
+        fecha: job.finishedOn ? new Date(job.finishedOn).toISOString() : null,
+      };
+    });
+  }
+
   private smtpConfigured(): boolean {
-    return Boolean(
-      this.config.get<string>('SMTP_HOST') &&
-        this.config.get<string>('SMTP_USER') &&
-        this.config.get<string>('SMTP_PASS'),
-    );
+    return hasMailTransport(this.config);
   }
 }

@@ -3,7 +3,6 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRightIcon } from "lucide-react";
 import { cn } from "@repo/ui/lib/utils";
-import { PriceDownloadButton } from "@/components/price-download-button";
 import { Reveal } from "@/components/reveal";
 import { fetchServices, resolveImage } from "@/lib/api-catalog";
 import { fetchContenido, texto } from "@/lib/content";
@@ -16,7 +15,7 @@ export const instant = false;
 
 const CATALOG_TITLE = "Catálogo de ortodoncia y prótesis dental en Medellín";
 const CATALOG_DESCRIPTION =
-  "Ortodoncia fija y removible, alineadores, retenedores y férulas de OrthoPro Lab. Descarga el catálogo con precios en PDF.";
+  "Ortodoncia fija y removible, alineadores, retenedores y férulas de OrthoPro Lab. Conoce cada línea de trabajo del laboratorio.";
 
 export const metadata: Metadata = {
   title: CATALOG_TITLE,
@@ -51,10 +50,9 @@ export default async function CatalogPage() {
             <span className="text-highlight">{t("catalogo.titulo_destacado", "en Medellín")}</span>
           </h1>
           <p className="max-w-[56ch] text-lg text-surface-alt lg:text-[19px]">
-            {t("catalogo.intro", "Cuatro líneas de ortodoncia. Los precios están en el catálogo en PDF.")}
+            {t("catalogo.intro", "Las líneas de ortodoncia y prótesis que fabricamos. Escríbenos por WhatsApp para cotizar tu caso.")}
           </p>
         </div>
-        <PriceDownloadButton label={t("catalogo.boton_precios", "Descargar precios (PDF)")} />
       </section>
 
       {/* Four horizontal feature rows: photo left, text centred on the right so
@@ -79,7 +77,7 @@ export default async function CatalogPage() {
                       alt={SERVICE_ALTS[line.slug] ?? line.name}
                       fill
                       sizes="(min-width: 1024px) 45vw, 100vw"
-                      className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
+                      className="object-cover"
                     />
                   </span>
                   <div className="flex min-w-0 flex-[1.4_1_420px] flex-col justify-center gap-2.5 p-6 lg:p-8">

@@ -508,6 +508,9 @@ const envSchema = z
     SMTP_USER: z.preprocess(fromEnv, z.string().optional()),
     SMTP_PASS: z.preprocess(fromEnv, z.string().optional()),
     SMTP_FROM: z.preprocess(fromEnv, z.string().optional()),
+    // Brevo transactional API (HTTPS): fallback when SMTP is unreachable, or the
+    // only channel when SMTP_* is absent. SMTP_FROM must be a verified Brevo sender.
+    BREVO_API_KEY: z.preprocess(fromEnv, z.string().optional()),
 
     // ── Frontend URL (for password reset links) ───────────────────────────────
     ADMIN_URL: z.preprocess(

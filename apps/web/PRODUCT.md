@@ -16,7 +16,7 @@ OrthoPro Lab is a dental lab in Medellín that makes orthodontic appliances and 
 Direct contact: the practice talks with the lab directly (WhatsApp) and follows each case through the client portal, instead of going through intermediaries.
 
 ## Operating Context
-Case flow: receive physical impressions → plan the appliance or prosthesis → make it in the lab → return the finished work to the practice. Prices live in a downloadable PDF catalog. Payment is made to the official bank account, then confirmed. Client clinics have a separate portal (apps/clientes).
+Case flow: receive physical impressions → plan the appliance or prosthesis → make it in the lab → return the finished work to the practice. Prices are quoted case by case over WhatsApp; the site publishes no price list. Payment is made to the official bank account, then confirmed. Client clinics have a separate portal (apps/clientes).
 
 ## Capabilities and Constraints
 - Routes: `/`, `/catalogo`, `/catalogo/[servicio]`, `/nosotros`, `/pagos`.

@@ -17,6 +17,7 @@ import { orderByWhitelist, type SortOrder } from '../common/list-query.js';
 import { ESTADOS_POR_GRUPO, ORDEN_ORDER_COLUMNS } from './orden-grupo.js';
 import type { OrdenGroup } from './dto/list-ordenes-query.dto.js';
 import { EstadoOrden } from '../catalogo/estado-orden.entity.js';
+import { Servicio } from '../catalogo/servicio.entity.js';
 import { PacienteDoctor } from '../pacientes/paciente-doctor.entity.js';
 import { Paciente } from '../pacientes/paciente.entity.js';
 import { PacientesService } from '../pacientes/pacientes.service.js';
@@ -25,7 +26,7 @@ import { DetalleOrden } from './detalle-orden.entity.js';
 import { HistorialEstadoOrden } from './historial-estado-orden.entity.js';
 import { Orden } from './orden.entity.js';
 import { PedidosEventosService } from './pedidos-eventos.service.js';
-import type { CreateOrdenDto } from './dto/create-orden.dto.js';
+import type { CreateDetalleOrdenDto, CreateOrdenDto } from './dto/create-orden.dto.js';
 import type { UpdateOrdenDto } from './dto/update-orden.dto.js';
 import { diaBogota, parseFechaEntrega } from './fecha-entrega.js';
 import { veredictoEdicion } from './ventana-edicion.js';
@@ -165,6 +166,85 @@ export class PedidosService {
   }
 
   /**
+   * Resolves each requested line to what gets stored. The free-text
+   * `servicio` is ALWAYS persisted verbatim (client requirement): the
+   * optional `servicioId` only enables a server-side price snapshot — never
+   * an overwrite, never a 400. The snapshot is taken only when the catalog
+   * service exists, is active, and its canonical name matches (normalized:
+   * lowercase, no diacritics, collapsed spaces) the full text or any
+   * `;`-separated segment of it; in every other case `precioUnitario` stays
+   * `null` (legacy) and the order saves anyway. `cantidad` always comes
+   * from the DTO, never from `dientes`.
+   */
+  private async resolverDetalles(
+    manager: EntityManager,
+    detalles: CreateDetalleOrdenDto[],
+  ): Promise<
+    Array<{
+      servicio: string;
+      cantidad: number;
+      dientes: number[];
+      colorDiente: string;
+      observaciones: string | null;
+      precioUnitario: string | null;
+    }>
+  > {
+    const snapshots = [];
+    for (const d of detalles) {
+      const numeros = new Set(d.dientes);
+      if (numeros.size !== d.dientes.length) {
+        throw new BadRequestException(
+          `El trabajo "${d.servicio}" tiene dientes repetidos.`,
+        );
+      }
+      let precioUnitario: string | null = null;
+      if (d.servicioId !== undefined) {
+        const catalogo = await manager.findOne(Servicio, {
+          where: { id: d.servicioId },
+        });
+        if (catalogo?.activo) {
+          const canonico = this.normalizarNombre(catalogo.nombre);
+          const coincide = d.servicio
+            .split(';')
+            .some((segmento) => this.normalizarNombre(segmento) === canonico);
+          if (coincide) precioUnitario = catalogo.precio;
+        }
+      }
+      snapshots.push({
+        servicio: d.servicio,
+        cantidad: d.cantidad,
+        dientes: [...d.dientes],
+        colorDiente: d.colorDiente,
+        observaciones: d.observaciones ?? null,
+        precioUnitario,
+      });
+    }
+    return snapshots;
+  }
+
+  /** Normalized comparison key: lowercase, no diacritics, collapsed spaces. */
+  private normalizarNombre(texto: string): string {
+    return texto
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /** Order total from the priced lines, in cents to avoid float drift. */
+  private valorDesdeDetalles(
+    snapshots: Array<{ cantidad: number; precioUnitario: string | null }>,
+  ): string {
+    const centavos = snapshots.reduce(
+      (total, s) =>
+        total + (s.precioUnitario ? Math.round(Number(s.precioUnitario) * 100) * s.cantidad : 0),
+      0,
+    );
+    return (centavos / 100).toFixed(2);
+  }
+
+  /**
    * Creates a new order inside a single transaction.
    * Validates doctor–patient assignment, active services, and seeds history.
    * Accepts either pacienteId (existing) or pacienteCedula+pacienteNombre
@@ -227,39 +307,16 @@ export class PedidosService {
         );
       }
 
-      // 3. Snapshot the typed work lines (no catalog, no price: the amount is
-      //    set when the order is attached to an invoice).
-      type DetailSnapshot = {
-        servicio: string;
-        cantidad: number;
-        dientes: number[];
-        colorDiente: string;
-        observaciones: string | null;
-      };
-      const snapshots: DetailSnapshot[] = [];
-
-      for (const d of dto.detalles) {
-        const numeros = new Set(d.dientes);
-        if (numeros.size !== d.dientes.length) {
-          throw new BadRequestException(
-            `El trabajo "${d.servicio}" tiene dientes repetidos.`,
-          );
-        }
-        snapshots.push({
-          servicio: d.servicio,
-          cantidad: d.cantidad,
-          dientes: [...d.dientes],
-          colorDiente: d.colorDiente,
-          observaciones: d.observaciones ?? null,
-        });
-      }
+      // 3. Snapshot the work lines; catalog lines carry the server-side
+      //    price snapshot, legacy lines keep `precioUnitario: null`.
+      const snapshots = await this.resolverDetalles(manager, dto.detalles);
 
       // 4. Insert Orden.
       const orden = manager.create(Orden, {
         doctorId: dto.doctorId,
         pacienteId: resolvedPacienteId,
         estadoId: estadoCreada.id,
-        valor: '0.00',
+        valor: this.valorDesdeDetalles(snapshots),
         urgente: dto.urgente ?? false,
         fechaEntrega: parseFechaEntrega(dto.fechaEntrega),
       });
@@ -274,6 +331,7 @@ export class PedidosService {
           dientes: snap.dientes,
           colorDiente: snap.colorDiente,
           observaciones: snap.observaciones,
+          precioUnitario: snap.precioUnitario,
         });
         await manager.save(DetalleOrden, detalle);
       }
@@ -459,23 +517,20 @@ export class PedidosService {
 
       if (dto.detalles) {
         await manager.softDelete(DetalleOrden, { ordenId: orden.id });
-        for (const d of dto.detalles) {
-          const numeros = new Set(d.dientes);
-          if (numeros.size !== d.dientes.length) {
-            throw new BadRequestException(
-              `El trabajo "${d.servicio}" tiene dientes repetidos.`,
-            );
-          }
+        const snapshots = await this.resolverDetalles(manager, dto.detalles);
+        for (const snap of snapshots) {
           const detalle = manager.create(DetalleOrden, {
             ordenId: orden.id,
-            servicio: d.servicio,
-            cantidad: d.cantidad,
-            dientes: [...d.dientes],
-            colorDiente: d.colorDiente,
-            observaciones: d.observaciones ?? null,
+            servicio: snap.servicio,
+            cantidad: snap.cantidad,
+            dientes: snap.dientes,
+            colorDiente: snap.colorDiente,
+            observaciones: snap.observaciones,
+            precioUnitario: snap.precioUnitario,
           });
           await manager.save(DetalleOrden, detalle);
         }
+        orden.valor = this.valorDesdeDetalles(snapshots);
       }
 
       await manager.save(Orden, orden);

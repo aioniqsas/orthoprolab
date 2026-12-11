@@ -9,11 +9,13 @@ import { fullName } from "@/lib/data/helpers";
 import { getClinica } from "@/lib/data/repository";
 import { ListSkeleton } from "../../../_components/list-skeleton";
 import { PageHeader } from "../../../_components/page-header";
+import { AVISO_CORREO_NO_ENVIADO, AVISO_CORREO_PARAM, AvisoCorreo } from "../../usuarios/aviso-correo";
 import { ClinicaAcciones } from "./clinica-acciones";
+import { AgregarDoctorForm } from "./agregar-doctor-form";
 
 export const metadata: Metadata = { title: "Detalle de clínica" };
 
-export default function ClinicaDetailPage({ params }: PageProps<"/clinicas/[id]">) {
+export default function ClinicaDetailPage({ params, searchParams }: PageProps<"/clinicas/[id]">) {
   return (
     <section className="flex flex-col gap-6">
       <Link
@@ -23,21 +25,33 @@ export default function ClinicaDetailPage({ params }: PageProps<"/clinicas/[id]"
         <ArrowLeft aria-hidden className="size-4" /> Volver a clínicas
       </Link>
       <Suspense fallback={<ListSkeleton />}>
-        <ClinicaDetail params={params} />
+        <ClinicaDetail params={params} searchParams={searchParams} />
       </Suspense>
     </section>
   );
 }
 
-async function ClinicaDetail({ params }: { params: Promise<{ id: string }> }) {
+async function ClinicaDetail({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   if (!(await isAdmin())) return null;
   const { id } = await params;
+  const avisoCorreo = (await searchParams)[AVISO_CORREO_PARAM] === AVISO_CORREO_NO_ENVIADO;
   if (!/^\d{1,9}$/.test(id)) notFound();
   const clinica = await getClinica(Number(id));
   if (!clinica) notFound();
 
   return (
     <div className="flex flex-col gap-6">
+      {avisoCorreo ? (
+        <AvisoCorreo
+          usuarioHref={clinica.correo ? `/usuarios?q=${encodeURIComponent(clinica.correo)}` : "/usuarios"}
+        />
+      ) : null}
       <PageHeader
         title={clinica.nombre}
         description={`${clinica.direccion ?? "Sin dirección registrada"}${clinica.correo ? ` · ${clinica.correo}` : ""}`}
@@ -66,6 +80,9 @@ async function ClinicaDetail({ params }: { params: Promise<{ id: string }> }) {
             ))}
           </ul>
         )}
+        <div className="mt-5">
+          <AgregarDoctorForm clinicaId={String(clinica.id)} />
+        </div>
       </section>
     </div>
   );

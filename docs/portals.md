@@ -5,7 +5,7 @@ Two Next.js apps share the auth API (`apps/api`) and the UI packages.
 | App             | Port | Audience                | Routes                                                                                                                                           |
 | --------------- | ---- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `apps/admin`    | 3002 | administrators          | `/login`, `/ordenes` (+ `/[id]`), `/clinicas` (+ `/[id]`), `/usuarios` (+ `/[id]`), `/catalogo` (+ `/[id]`), `/cms`; `/` redirects to `/ordenes` |
-| `apps/clientes` | 3001 | dentists and assistants | `/login`, `/registro`, `/` (placeholder home)                                                                                                    |
+| `apps/clientes` | 3001 | dentists and assistants | `/login`, `/restablecer-password`, `/` (inicio), `/ordenes`, `/doctores`, `/pacientes`, `/cuentas-cobro`                                           |
 
 The API listens on 3003. Copy `apps/<app>/.env.example` to `.env`; the only variable is `NEXT_PUBLIC_API_URL` (default `http://localhost:3003`).
 
@@ -22,16 +22,16 @@ The API sets two httpOnly cookies: `auth_token` (JWT, 15 minutes, `Path=/`) and 
 - Protected pages are gated twice: `proxy.ts` redirects to `/login?next=...` when `auth_token` is missing (a UX gate), and the `(portal)` layout calls `GET /auth/me` on the server with the forwarded cookie (the authoritative check, inside `<Suspense>` because `cacheComponents` is enabled).
 - The browser renews sessions: the client retries a 401 once after a single-flight `POST /auth/refresh`. An expired session landing on a protected page goes to `/login`, which tries a silent refresh before showing the form.
 - `next` accepts only same-origin relative paths (`safeRedirectPath`).
-- Admin portal requires role `administrador`; clientes allows `odontologo` and `asistente`. Other roles see an access notice with logout.
-- Login: administrators are created with `bun run admin:create` (see `apps/api/docs/auth.md`); clientes registration creates the role `odontologo` (policy to be revisited with the client).
+- Admin portal requires role `administrador`; clientes allows `clinica`. Other roles see an access notice with logout.
+- Login: administrators are created with `bun run admin:create` (see `apps/api/docs/auth.md`); clientes has no public registration (the API exposes login, refresh, logout, me, forgot-password and reset-password).
 
-## Admin screens: catalog and CMS live, the rest on sample data
+## Admin screens: all backed by the API
 
 The catalog (`/catalogo`) is fully backed by the API: list, create, edit, deactivate, delete and image upload, with a live SSE bridge to `apps/web`. The CMS screen (`/cms`) edits the site's fixed copy and hero images: it reads and saves through `GET`/`PUT /admin/contenido`, and `apps/web` fetches `GET /contenido`, expiring that cache on the same SSE bridge. Reference: `apps/api/docs/contenido.md`. Orders, clinics and users read the API through `apps/admin/lib/data/repository.ts` (`SAMPLE_DATA = false`); the sample-data branch remains as an offline fallback. To connect a section, keep the repository signatures and replace the bodies with `api.request(...)` (forward the `auth_token` cookie on the server). Catalog reference: `apps/api/docs/catalogo.md`.
 
 ## Órdenes: estados finales y cancelación
 
-`cancelada` y `terminada` están marcadas con `es_final` en la tabla `estado_orden`. Los dos portales ofrecen "Cancelar orden" en el detalle mientras el estado no sea final (`creada`, `recibida`, `en_proceso`, `en_entrega`, `devuelta_correccion`): el diálogo pide observaciones y el cambio queda en `historial_estado_orden`. Editar la orden sigue limitado a `creada`.
+`cancelada` y `terminada` están marcadas con `es_final` en la tabla `estado_orden`. Los dos portales ofrecen "Cancelar orden" en el detalle mientras el estado no sea final (`creada`, `recibida`, `en_proceso`, `en_entrega`, `devuelta_correccion`): el diálogo pide observaciones y el cambio queda en `historial_estado_orden`. La edición la decide la API (`src/pedidos/ventana-edicion.ts`): `creada`, `recibida` y `devuelta_correccion` siempre; `en_proceso` hasta 5 h después de entrar a ese estado.
 
 Una orden final no se reabre: el API responde 403 al cambiar de estado desde `cancelada` o `terminada`, rechaza `cancelada` como destino de `PATCH /ordenes/:id/estado` (la anulación solo ocurre por `DELETE /ordenes/:id` o `DELETE /mi-clinica/ordenes/:id`, que guardan el motivo) y el detalle del portal Administrador sustituye el formulario de estado por un aviso de estado definitivo. Referencia: `apps/api/docs/database-model.md` (§6, pregunta 4).
 

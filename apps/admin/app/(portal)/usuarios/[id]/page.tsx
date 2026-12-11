@@ -10,13 +10,14 @@ import { getUsuario } from "@/lib/data/repository";
 import { ListSkeleton } from "../../../_components/list-skeleton";
 import { PageHeader } from "../../../_components/page-header";
 import { ActivoBadge, RolBadge } from "../../../_components/status-badges";
+import { AVISO_CORREO_NO_ENVIADO, AVISO_CORREO_PARAM, AvisoCorreo } from "../aviso-correo";
 import { UsuarioAcciones } from "./usuario-acciones";
 
 export const metadata: Metadata = { title: "Detalle de usuario" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default function UsuarioDetailPage({ params }: PageProps<"/usuarios/[id]">) {
+export default function UsuarioDetailPage({ params, searchParams }: PageProps<"/usuarios/[id]">) {
   return (
     <section className="flex flex-col gap-6">
       <Link
@@ -26,7 +27,7 @@ export default function UsuarioDetailPage({ params }: PageProps<"/usuarios/[id]"
         <ArrowLeft aria-hidden className="size-4" /> Volver a usuarios
       </Link>
       <Suspense fallback={<ListSkeleton />}>
-        <UsuarioDetail params={params} />
+        <UsuarioDetail params={params} searchParams={searchParams} />
       </Suspense>
     </section>
   );
@@ -41,15 +42,23 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-async function UsuarioDetail({ params }: { params: Promise<{ id: string }> }) {
+async function UsuarioDetail({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   if (!(await isAdmin())) return null;
   const { id } = await params;
+  const avisoCorreo = (await searchParams)[AVISO_CORREO_PARAM] === AVISO_CORREO_NO_ENVIADO;
   if (!UUID.test(id)) notFound();
   const usuario = await getUsuario(id);
   if (!usuario) notFound();
 
   return (
     <div className="flex flex-col gap-6">
+      {avisoCorreo ? <AvisoCorreo /> : null}
       <PageHeader
         title={fullName(usuario)}
         description={usuario.correo}

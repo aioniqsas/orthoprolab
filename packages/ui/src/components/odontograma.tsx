@@ -289,7 +289,10 @@ export function Odontograma({
         <>
           <div className="flex items-center gap-2">
             <label htmlFor={`${idPrefix}_color`} className="shrink-0 text-xs font-medium text-body">
-              Color de diente
+              Color de diente{" "}
+              <span aria-hidden="true" className="text-destructive">
+                *
+              </span>
             </label>
             <input
               id={`${idPrefix}_color`}
